@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Souk &amp; Sail Travel Desk — an open agentic website</title>
+<meta name="description" content="A visitor desk for Souk Port, published as an open agentic website: its agents run in your browser, and with your agreement it can ask the Harbor Ferry Co. agent site about sailings.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="site-header">
+  <h1>Souk &amp; Sail Travel Desk</h1>
+  <p class="tagline">Plan a stay in Souk Port — stays, food, things to do, and ferries to Gull Island.</p>
+  <p class="agentic-note">This is an <strong>open agentic website</strong>. Its agent network is published as data
+    (<a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./souk_sail_travel_desk.network.json">network definition</a> · <a href="./links.json">links.json</a>)
+    and runs entirely in your browser. With your agreement, it can also load and ask the separate
+    <strong>Harbor Ferry Co.</strong> agent site — your model key, if you use one, never leaves your browser.</p>
+</header>
+
+<main>
+  <section id="desk-root" aria-label="Ask the travel desk"></section>
+
+  <section>
+    <h2>Stays in Souk Port</h2>
+    <div id="stays" class="cards"></div>
+  </section>
+
+  <section>
+    <h2>Today at The Salty Fig</h2>
+    <div id="menu" class="cards"></div>
+  </section>
+
+  <section>
+    <h2>Things to do</h2>
+    <div id="activities" class="cards"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Souk &amp; Sail Travel Desk — a demonstration open agentic website built to the
+  Worldwide Agentic Web MVP specification. Listings shown are the site's own data;
+  the assistant answers only from that data and from partner sites you approve.</p>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

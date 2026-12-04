@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Ferry Co. — an open agentic website</title>
+<meta name="description" content="The Souk Port ⇄ Gull Island ferry operator, published as an open agentic website: timetable, fares and sailing status that travellers and other agent sites can ask, with the visitor's agreement.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="site-header">
+  <h1>Harbor Ferry Co.</h1>
+  <p class="tagline">Souk Port ⇄ Gull Island — sailings daily, tickets at the terminal.</p>
+  <p class="agentic-note">This is an <strong>open agentic website</strong>. Its agent network is published as data
+    (<a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./harbor_ferry.network.json">network definition</a>)
+    and can be loaded and run by other agent sites — for example the Souk &amp; Sail Travel Desk — with the visitor's agreement.
+    It runs in the visitor's browser, with the visitor's own model settings; this site never receives anyone's model key.</p>
+</header>
+
+<main>
+  <section id="desk-root" aria-label="Ask Harbor Ferry Co."></section>
+
+  <section>
+    <h2>Timetable (daily)</h2>
+    <table id="timetable">
+      <thead><tr><th>Sailing</th><th>Route</th><th>Departs</th><th>Arrives</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Fares</h2>
+    <div id="fares" class="cards"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Harbor Ferry Co. — a demonstration open agentic website built to the Worldwide Agentic Web MVP specification.
+  Tickets are sold at the terminal; this site takes no bookings.</p>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
