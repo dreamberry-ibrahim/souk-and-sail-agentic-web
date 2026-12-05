@@ -76,6 +76,13 @@ async function fetchJson(url) {
  * Load a peer network exactly as the spec requires: derive the site base
  * from the URL, fetch agent-manifest.json, select the entry whose name
  * matches EXACTLY, then fetch its network definition.
+ *
+ * Also loads the peer's OWN registered site actions, which its manifest
+ * declares (actions.module + actions.agentTools): a peer's agents act
+ * through their own site's actions, never through this site's. The module
+ * is imported from the peer origin and the registry is restricted to the
+ * declared tool names. NOTE: callPeer obtains the visitor's consent BEFORE
+ * invoking this loader, so peer code is only ever imported after consent.
  */
 export async function loadPeerNetwork(peerUrl) {
   const base = peerBaseFromUrl(peerUrl);
@@ -87,7 +94,27 @@ export async function loadPeerNetwork(peerUrl) {
   }
   const defUrl = new URL(entry.hocon, base).href;
   const network = await fetchJson(defUrl);
-  return { network, manifestEntry: entry, manifest };
+  let actions = {};
+  const declared = manifest.actions;
+  if (declared && declared.module) {
+    const moduleUrl = new URL(declared.module, base).href;
+    let mod;
+    try {
+      mod = await import(moduleUrl);
+    } catch (err) {
+      throw new Error(`Could not load the peer's actions module at ${moduleUrl}: ${err.message || err}`);
+    }
+    const factory = mod.createActions || (mod.default && mod.default.createActions);
+    if (typeof factory !== "function") {
+      throw new Error(`The peer's actions module at ${moduleUrl} does not export a createActions() factory.`);
+    }
+    const registry = factory() || {};
+    const allowed = Array.isArray(declared.agentTools) ? declared.agentTools : Object.keys(registry);
+    for (const name of allowed) {
+      if (registry[name]) actions[name] = registry[name];
+    }
+  }
+  return { network, manifestEntry: entry, manifest, actions };
 }
 
 function loadByok() {

@@ -322,7 +322,11 @@ export class ExecutionBudget {
  *              {toolCalls: [{name, arguments}]} | {final: string} }
  * - actions: { name: {description, parameters, effect: 'read'|'write',
  *                     handler(args) -> Promise<any>} }
- * - loadPeer(url) -> Promise<{network, manifestEntry}>  (fetch + exact-name match)
+ * - loadPeer(url) -> Promise<{network, manifestEntry, actions?}>  (fetch +
+ *              exact-name match; `actions` is the PEER's own registered site
+ *              action registry, loaded from the peer's manifest declaration —
+ *              peer agents are validated and executed against their own
+ *              site's actions, never the host's)
  * - consent({origin, purpose, networkName}) -> Promise<boolean>
  * - confirm({action, args}) -> Promise<boolean>   (for write actions)
  * - peerPolicyAllows(origin) -> boolean           (manifest peer_policy / allowed_peers)
@@ -370,6 +374,7 @@ export class AgentRuntime {
       depth: 0,
       budget,
       slyData: opts.slyData || {},
+      actions: this.actions, // the host network runs against the host registry
     });
     return { text };
   }
@@ -379,11 +384,16 @@ export class AgentRuntime {
     if (!agent) throw new RuntimeError("unknown-agent", `Agent '${agentName}' is not in this network.`);
     ctx.budget.enterDepth(ctx.depth);
     this.trace({ type: "agent", agent: agentName, message: `Agent '${agentName}' is working…` });
+    // The action registry is per-network: the host network uses the host's
+    // actions; a loaded peer network uses the peer's OWN actions (set by
+    // callPeer). Falling back to the host registry here is what broke
+    // cross-site composition — a peer's tools are not the host's actions.
+    const registry = ctx.actions || this.actions;
     const tools = callableTools(network, agent, {
-      actionNames: Object.keys(this.actions),
+      actionNames: Object.keys(registry),
       links: this.links,
     });
-    const schemas = tools.map((t) => functionSchemaFor(network, t, { actions: this.actions }));
+    const schemas = tools.map((t) => functionSchemaFor(network, t, { actions: registry }));
     const localHistory = [...history];
     for (;;) {
       ctx.budget.step();
@@ -439,7 +449,7 @@ export class AgentRuntime {
     }
 
     if (tool.kind === "action") {
-      return this.callAction(tool, args);
+      return this.callAction(tool, args, ctx.actions);
     }
 
     if (tool.kind === "peer") {
@@ -453,8 +463,8 @@ export class AgentRuntime {
     };
   }
 
-  async callAction(tool, args) {
-    const action = this.actions[tool.name];
+  async callAction(tool, args, registry) {
+    const action = (registry || this.actions)[tool.name];
     if (!action) return { status: "error", reason: `Site action '${tool.name}' is not registered on this page.` };
     const problems = validateArgs(action.parameters, args);
     if (problems.length) {
@@ -507,9 +517,16 @@ export class AgentRuntime {
     } catch (err) {
       return { status: "error", reason: `Could not load the peer network at ${url}: ${err.message || err}` };
     }
+    // A peer network's agents act through the PEER's own registered site
+    // actions (published in its manifest and supplied by the loader as
+    // loaded.actions) — never through this site's actions. Validate and run
+    // the peer against that registry. The fallback to this.actions keeps
+    // simple loaders (and older tests) that cannot supply a peer registry
+    // working, at the cost of the old merged-registry behaviour.
+    const peerActions = loaded.actions || this.actions;
     const peerCheck = validateNetwork(loaded.network, {
       frontMan: loaded.manifestEntry.front_man,
-      actionNames: Object.keys(this.actions),
+      actionNames: Object.keys(peerActions),
       linkNames: [],
     });
     if (!peerCheck.ok) {
@@ -523,7 +540,7 @@ export class AgentRuntime {
       loaded.network,
       loaded.manifestEntry.front_man,
       [{ role: "user", content: request }],
-      { ...ctx, depth: ctx.depth + 1, slyData: peerSly }
+      { ...ctx, depth: ctx.depth + 1, slyData: peerSly, actions: peerActions }
     );
     return { status: "succeeded", source: url, answer };
   }
